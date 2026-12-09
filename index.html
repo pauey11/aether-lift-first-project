@@ -26,6 +26,7 @@
       --emerald: #00f59b;
       --emerald-dim: rgba(0, 245, 155, 0.15);
       --amber: #ffb703;
+      --amber-dim: rgba(255, 183, 3, 0.15);
       --danger: #ff3b5c;
       --danger-dim: rgba(255, 59, 92, 0.14);
       --danger-border: rgba(255, 59, 92, 0.42);
@@ -271,12 +272,6 @@
       border-radius: 8px;
     }
 
-    .btn-xs {
-      padding: 4px 8px;
-      font-size: 11px;
-      border-radius: 7px;
-    }
-
     .btn-block {
       width: 100%;
     }
@@ -346,21 +341,26 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 12px;
     }
 
     .session-clock-group {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
-      padding: 4px 8px 4px 10px;
+      padding: 4px 7px 4px 9px;
       border-radius: 999px;
     }
 
-    .session-reset-btn {
+    .session-clock-group.running {
+      border-color: var(--cyan-border);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.16);
+    }
+
+    .session-mini-btn {
       background: rgba(0, 240, 255, 0.12);
       border: 1px solid var(--cyan-border);
       color: var(--cyan);
@@ -373,7 +373,19 @@
       transition: all 0.15s ease;
     }
 
-    .session-reset-btn:active {
+    .session-mini-btn.start-ready {
+      background: var(--emerald-dim);
+      border-color: rgba(0, 245, 155, 0.45);
+      color: var(--emerald);
+    }
+
+    .session-mini-btn.reset-btn {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .session-mini-btn:active {
       transform: scale(0.95);
     }
 
@@ -554,6 +566,72 @@
 
     .nav-icon {
       font-size: 17px;
+    }
+
+    /* Weekly Telemetry Analysis Cards */
+    .insight-banner {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insight-banner:last-child {
+      margin-bottom: 0;
+    }
+
+    .insight-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-upgrade {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid var(--cyan-border);
+    }
+
+    .badge-complete {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid rgba(0, 245, 155, 0.4);
+    }
+
+    .badge-fatigue {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid rgba(255, 183, 3, 0.4);
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
     }
 
     /* Modals — High Contrast & Opaque */
@@ -860,9 +938,10 @@
               <button class="btn btn-secondary btn-sm" onclick="promptCancelWorkout()">
                 ← Back
               </button>
-              <div class="session-clock-group">
+              <div id="session-clock-box" class="session-clock-group">
                 <span class="mono" style="font-size: 12px; font-weight: 700; color: var(--cyan);" id="active-clock">00:00</span>
-                <button class="session-reset-btn" title="Reset session timer" onclick="resetSessionTimer()">↺ RESET</button>
+                <button id="session-start-toggle-btn" class="session-mini-btn start-ready" title="Start or pause session timer" onclick="toggleSessionTimer()">▶ START</button>
+                <button class="session-mini-btn reset-btn" title="Reset session timer" onclick="resetSessionTimer()">↺</button>
               </div>
               <button class="btn btn-primary btn-sm" onclick="finishWorkout()">
                 FINISH
@@ -906,6 +985,15 @@
 
       <!-- TAB 3: ANALYTICS -->
       <section id="tab-analytics" class="tab-view">
+        <!-- Weekly Performance & Load Progression Intelligence -->
+        <div class="card card-glow">
+          <div class="section-label">
+            <span>Weekly Performance Telemetry</span>
+            <span class="mono" style="color: var(--emerald);">LAST 7 DAYS</span>
+          </div>
+          <div id="weekly-telemetry-summary"></div>
+        </div>
+
         <div class="card">
           <div class="section-label">
             <span>Strength Telemetry (Est. 1RM)</span>
@@ -1228,8 +1316,11 @@
       {
         id: 'hist_sample_1',
         name: '8kg Dumbbell & Bodyweight Full Body',
+        routineId: 'rt_8kg_db_fullbody',
         date: new Date(Date.now() - 86400000 * 2).toISOString(),
         durationSec: 2520,
+        plannedSets: 9,
+        plannedReps: 135,
         exercises: [
           {
             exerciseId: 'ex_split_squat_1db',
@@ -1281,7 +1372,13 @@
           state.activeWorkout = parsed.activeWorkout || null;
           state.autoRest = typeof parsed.autoRest === 'boolean' ? parsed.autoRest : true;
 
-          // Merge new default exercises without duplicating existing IDs
+          // Migrate legacy activeWorkout timer fields if needed
+          if (state.activeWorkout && typeof state.activeWorkout.timerRunning !== 'boolean') {
+            state.activeWorkout.timerRunning = true;
+            state.activeWorkout.accumulatedSec = 0;
+            state.activeWorkout.lastResumedAt = state.activeWorkout.startedAt || Date.now();
+          }
+
           const savedEx = Array.isArray(parsed.exercises) ? parsed.exercises : [];
           const exMap = new Map(savedEx.map(e => [e.id, e]));
           DEFAULT_EXERCISES.forEach(def => {
@@ -1289,7 +1386,6 @@
           });
           state.exercises = Array.from(exMap.values());
 
-          // Merge new default routines while prioritizing user's 8kg protocol
           const savedRt = Array.isArray(parsed.routines) ? parsed.routines : [];
           const rtMap = new Map(savedRt.map(r => [r.id, r]));
           DEFAULT_ROUTINES.forEach(def => {
@@ -1453,15 +1549,71 @@
       return '—';
     }
 
-    // Active Workout Management
+    // Active Workout & Manual Session Timer Management
     let sessionClockInterval = null;
+
+    function getSessionElapsedSec() {
+      if (!state.activeWorkout) return 0;
+      const base = state.activeWorkout.accumulatedSec || 0;
+      if (state.activeWorkout.timerRunning && state.activeWorkout.lastResumedAt) {
+        return base + Math.max(0, Math.floor((Date.now() - state.activeWorkout.lastResumedAt) / 1000));
+      }
+      return base;
+    }
+
+    function syncSessionTimerUI() {
+      if (!state.activeWorkout) return;
+      const elapsed = getSessionElapsedSec();
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      document.getElementById('active-clock').textContent = `${mins}:${secs}`;
+
+      const box = document.getElementById('session-clock-box');
+      const btn = document.getElementById('session-start-toggle-btn');
+      if (state.activeWorkout.timerRunning) {
+        box.classList.add('running');
+        btn.classList.remove('start-ready');
+        btn.textContent = '⏸ PAUSE';
+      } else {
+        box.classList.remove('running');
+        btn.classList.add('start-ready');
+        btn.textContent = '▶ START';
+      }
+    }
+
+    function toggleSessionTimer() {
+      if (!state.activeWorkout) return;
+      getAudioCtx();
+      if (state.activeWorkout.timerRunning) {
+        state.activeWorkout.accumulatedSec = getSessionElapsedSec();
+        state.activeWorkout.timerRunning = false;
+        state.activeWorkout.lastResumedAt = null;
+      } else {
+        state.activeWorkout.timerRunning = true;
+        state.activeWorkout.lastResumedAt = Date.now();
+      }
+      saveState();
+      syncSessionTimerUI();
+    }
+
+    function resetSessionTimer() {
+      if (!state.activeWorkout) return;
+      state.activeWorkout.accumulatedSec = 0;
+      state.activeWorkout.lastResumedAt = state.activeWorkout.timerRunning ? Date.now() : null;
+      saveState();
+      syncSessionTimerUI();
+      showToast('↺ SESSION TIMER RESET');
+    }
 
     function startEmptyWorkout() {
       getAudioCtx();
       state.activeWorkout = {
         id: 'wk_' + Date.now(),
         name: 'Tactical Session',
-        startedAt: Date.now(),
+        routineId: null,
+        accumulatedSec: 0,
+        timerRunning: false,
+        lastResumedAt: null,
         exercises: []
       };
       saveState();
@@ -1475,12 +1627,16 @@
       state.activeWorkout = {
         id: 'wk_' + Date.now(),
         name: rt.name,
-        startedAt: Date.now(),
+        routineId: rt.id,
+        accumulatedSec: 0,
+        timerRunning: false,
+        lastResumedAt: null,
         exercises: rt.exercises.map(item => ({
           exerciseId: item.exerciseId,
           sets: Array.from({ length: item.sets || 3 }, () => ({
             weightKg: item.weightKg ?? 8,
             reps: item.reps || 15,
+            targetReps: item.reps || 15,
             done: false,
             isPR: false
           }))
@@ -1515,14 +1671,6 @@
       });
     }
 
-    function resetSessionTimer() {
-      if (!state.activeWorkout) return;
-      state.activeWorkout.startedAt = Date.now();
-      saveState();
-      document.getElementById('active-clock').textContent = '00:00';
-      showToast('↺ SESSION TIMER RESET');
-    }
-
     function updateSessionTitle(val) {
       if (!state.activeWorkout) return;
       state.activeWorkout.name = val;
@@ -1531,10 +1679,11 @@
 
     function addSetToActiveExercise(exIdx) {
       const ex = state.activeWorkout.exercises[exIdx];
-      const lastSet = ex.sets[ex.sets.length - 1] || { weightKg: 8, reps: 15 };
+      const lastSet = ex.sets[ex.sets.length - 1] || { weightKg: 8, reps: 15, targetReps: 15 };
       ex.sets.push({
         weightKg: lastSet.weightKg,
         reps: lastSet.reps,
+        targetReps: lastSet.targetReps || lastSet.reps,
         done: false,
         isPR: false
       });
@@ -1566,6 +1715,12 @@
       setObj.done = !setObj.done;
 
       if (setObj.done) {
+        // Auto-start session clock when user logs their first set if still paused at 00:00
+        if (!state.activeWorkout.timerRunning && getSessionElapsedSec() === 0) {
+          state.activeWorkout.timerRunning = true;
+          state.activeWorkout.lastResumedAt = Date.now();
+        }
+
         const bestMap = getBest1RMMap();
         const prevBest = bestMap[exBlock.exerciseId] || 0;
         const currentScore = calc1RM(setObj.weightKg, setObj.reps);
@@ -1591,9 +1746,21 @@
 
     function finishWorkout() {
       if (!state.activeWorkout) return;
+
+      // Capture planned sets & reps across the session for fatigue / completion analysis
+      let plannedSets = 0;
+      let plannedReps = 0;
+      state.activeWorkout.exercises.forEach(ex => {
+        ex.sets.forEach(s => {
+          plannedSets++;
+          plannedReps += (s.targetReps || s.reps || 0);
+        });
+      });
+
       const completedExercises = state.activeWorkout.exercises
         .map(ex => ({
           exerciseId: ex.exerciseId,
+          plannedSetsCount: ex.sets.length,
           sets: ex.sets.filter(s => s.done)
         }))
         .filter(ex => ex.sets.length > 0);
@@ -1603,12 +1770,17 @@
         return;
       }
 
-      const durationSec = Math.max(60, Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
+      const elapsed = getSessionElapsedSec();
+      const durationSec = elapsed > 0 ? elapsed : 60;
+
       state.history.unshift({
         id: state.activeWorkout.id,
         name: state.activeWorkout.name.trim() || 'Tactical Session',
+        routineId: state.activeWorkout.routineId || null,
         date: new Date().toISOString(),
         durationSec,
+        plannedSets,
+        plannedReps,
         exercises: completedExercises
       });
 
@@ -1648,7 +1820,6 @@
         activeEl.style.display = 'none';
         clearInterval(sessionClockInterval);
 
-        // Update Idle Telemetry Stats
         document.getElementById('idle-sessions').textContent = state.history.length;
         document.getElementById('idle-prs').textContent = Object.keys(getBest1RMMap()).length;
         const weekAgo = Date.now() - 7 * 86400000;
@@ -1659,7 +1830,6 @@
         ).size;
         document.getElementById('idle-streak').textContent = `${activeDays}d`;
 
-        // Render Top 3 Quick Deploy Protocols Only
         const qList = document.getElementById('quick-deploy-list');
         const topThree = state.routines.slice(0, 3);
         qList.innerHTML = topThree.map(rt => {
@@ -1686,15 +1856,8 @@
       document.getElementById('active-session-name').value = state.activeWorkout.name;
 
       clearInterval(sessionClockInterval);
-      const updateClock = () => {
-        if (!state.activeWorkout) return;
-        const elapsed = Math.max(0, Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
-        const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
-        const secs = String(elapsed % 60).padStart(2, '0');
-        document.getElementById('active-clock').textContent = `${mins}:${secs}`;
-      };
-      updateClock();
-      sessionClockInterval = setInterval(updateClock, 1000);
+      syncSessionTimerUI();
+      sessionClockInterval = setInterval(syncSessionTimerUI, 1000);
 
       const container = document.getElementById('active-exercises-container');
       container.innerHTML = state.activeWorkout.exercises.map((exBlock, exIdx) => {
@@ -1898,9 +2061,9 @@
         state.activeWorkout.exercises.push({
           exerciseId,
           sets: [
-            { weightKg: 8, reps: 15, done: false, isPR: false },
-            { weightKg: 8, reps: 15, done: false, isPR: false },
-            { weightKg: 8, reps: 15, done: false, isPR: false }
+            { weightKg: 8, reps: 15, targetReps: 15, done: false, isPR: false },
+            { weightKg: 8, reps: 15, targetReps: 15, done: false, isPR: false },
+            { weightKg: 8, reps: 15, targetReps: 15, done: false, isPR: false }
           ]
         });
         saveState();
@@ -2019,8 +2182,127 @@
       });
     }
 
+    // Weekly Progress, Completion Rate & Dumbbell Load Detection
+    function renderWeeklyTelemetry() {
+      const box = document.getElementById('weekly-telemetry-summary');
+      const now = Date.now();
+      const sevenDaysMs = 7 * 86400000;
+      const thisWeek = state.history.filter(w => now - new Date(w.date).getTime() <= sevenDaysMs);
+      const prevWeek = state.history.filter(w => {
+        const age = now - new Date(w.date).getTime();
+        return age > sevenDaysMs && age <= sevenDaysMs * 2;
+      });
+
+      if (thisWeek.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">Log a workout this week to unlock completion rate, fatigue tracking, and dumbbell weight-jump insights.</div>`;
+        return;
+      }
+
+      // 1. Calculate Weekly Completion Rate & Fatigue Detection
+      let totalDoneSets = 0;
+      let totalPlannedSets = 0;
+      let partialSessions = 0;
+
+      thisWeek.forEach(w => {
+        const doneInWorkout = w.exercises.reduce((sum, ex) => sum + ex.sets.length, 0);
+        const plannedInWorkout = w.plannedSets && w.plannedSets >= doneInWorkout ? w.plannedSets : doneInWorkout;
+        totalDoneSets += doneInWorkout;
+        totalPlannedSets += plannedInWorkout;
+        if (doneInWorkout < plannedInWorkout) {
+          partialSessions++;
+        }
+      });
+
+      const completionPct = totalPlannedSets > 0 ? Math.round((totalDoneSets / totalPlannedSets) * 100) : 100;
+      const barColor = completionPct >= 90 ? 'var(--emerald)' : completionPct >= 70 ? 'var(--cyan)' : 'var(--amber)';
+
+      // 2. Detect Dumbbell Weight Increases (Comparing this week's top weight vs prior history)
+      const weightUpgrades = [];
+      const checkedEx = new Set();
+      thisWeek.forEach(w => {
+        w.exercises.forEach(ex => {
+          if (checkedEx.has(ex.exerciseId)) return;
+          const thisMaxKg = Math.max(...ex.sets.map(s => s.weightKg || 0));
+          if (thisMaxKg <= 0) return;
+
+          // Find max weight used before this 7-day window
+          let priorMaxKg = 0;
+          state.history.forEach(oldW => {
+            if (now - new Date(oldW.date).getTime() <= sevenDaysMs) return;
+            const found = oldW.exercises.find(e => e.exerciseId === ex.exerciseId);
+            if (found) {
+              const m = Math.max(...found.sets.map(s => s.weightKg || 0));
+              if (m > priorMaxKg) priorMaxKg = m;
+            }
+          });
+
+          if (priorMaxKg > 0 && thisMaxKg > priorMaxKg) {
+            checkedEx.add(ex.exerciseId);
+            const exName = (state.exercises.find(e => e.id === ex.exerciseId) || {}).name || 'Exercise';
+            weightUpgrades.push({
+              name: exName,
+              from: displayWeight(priorMaxKg),
+              to: displayWeight(thisMaxKg)
+            });
+          }
+        });
+      });
+
+      // 3. Volume Trend vs Prior Week
+      const calcTotalVol = arr => arr.reduce((acc, w) => {
+        w.exercises.forEach(ex => ex.sets.forEach(s => { acc += (s.weightKg || 0) * (s.reps || 0); }));
+        return acc;
+      }, 0);
+      const thisVol = calcTotalVol(thisWeek);
+      const prevVol = calcTotalVol(prevWeek);
+      const volDeltaText = prevVol > 0
+        ? `${thisVol >= prevVol ? '+' : ''}${Math.round(((thisVol - prevVol) / prevVol) * 100)}% vs last wk`
+        : `${Math.round(displayWeight(thisVol)).toLocaleString()} ${state.unit} lifted`;
+
+      // Build Diagnostic Cards
+      let statusBadge = `<span class="badge-pill badge-complete">✓ 100% Target Hit</span>`;
+      let statusNote = `You completed all ${totalDoneSets} planned sets across ${thisWeek.length} session${thisWeek.length === 1 ? '' : 's'} this week. Ready to progress reps or dumbbell load.`;
+
+      if (completionPct < 100) {
+        statusBadge = `<span class="badge-pill badge-fatigue">⚡ ${completionPct}% Completion</span>`;
+        statusNote = `Completed ${totalDoneSets} of ${totalPlannedSets} planned sets (${partialSessions} partial session${partialSessions === 1 ? '' : 's'} due to fatigue/cut-short sets). Maintain current dumbbell weight until you hit 100% cleanly.`;
+      }
+
+      const upgradeHtml = weightUpgrades.length > 0
+        ? `
+          <div class="insight-banner" style="border-color: var(--cyan-border);">
+            <div class="insight-header">
+              <span class="badge-pill badge-upgrade">⬆ Load Increase Detected</span>
+              <span class="mono" style="font-size: 11px; color: var(--cyan);">${weightUpgrades.length} MOVEMENT${weightUpgrades.length > 1 ? 'S' : ''}</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">
+              ${weightUpgrades.map(u => `<strong style="color:var(--text-primary);">${u.name}</strong>: ${u.from}${state.unit} → <span style="color:var(--cyan); font-weight:700;">${u.to}${state.unit}</span>`).join('<br>')}
+            </div>
+          </div>
+        `
+        : '';
+
+      box.innerHTML = `
+        <div class="insight-banner">
+          <div class="insight-header">
+            ${statusBadge}
+            <span class="mono" style="font-size: 11px; color: var(--text-secondary);">${volDeltaText}</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" style="width: ${completionPct}%; background: ${barColor};"></div>
+          </div>
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;">
+            ${statusNote}
+          </div>
+        </div>
+        ${upgradeHtml}
+      `;
+    }
+
     // Offline SVG Telemetry Analytics
     function renderAnalytics() {
+      renderWeeklyTelemetry();
+
       const selectEl = document.getElementById('analytics-ex-select');
       const currentVal = selectEl.value;
       selectEl.innerHTML = state.exercises.map(ex => `<option value="${ex.id}">${ex.name}</option>`).join('');
@@ -2145,6 +2427,12 @@
       list.innerHTML = state.history.map((w, idx) => {
         const dateStr = new Date(w.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
         const mins = Math.round((w.durationSec || 0) / 60);
+        const doneCount = w.exercises.reduce((s, ex) => s + ex.sets.length, 0);
+        const plannedCount = w.plannedSets || doneCount;
+        const completionTag = doneCount < plannedCount
+          ? `<span style="color:var(--amber);">• ${doneCount}/${plannedCount} sets</span>`
+          : `<span style="color:var(--emerald);">• 100%</span>`;
+
         const exSummary = w.exercises.map(ex => {
           const name = (state.exercises.find(e => e.id === ex.exerciseId) || {}).name || 'Exercise';
           const setsStr = ex.sets.map(s => `${displayWeight(s.weightKg)}×${s.reps}`).join(', ');
@@ -2156,7 +2444,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
               <div>
                 <div style="font-weight:700; font-size:14px; color:var(--cyan);">${w.name}</div>
-                <div class="mono" style="font-size:11px; color:var(--text-muted);">${dateStr} • ${mins} min</div>
+                <div class="mono" style="font-size:11px; color:var(--text-muted);">${dateStr} • ${mins} min ${completionTag}</div>
               </div>
               <button class="btn btn-outline-cyan btn-sm" onclick="repeatHistoryWorkout(${idx})">Repeat</button>
             </div>
@@ -2173,12 +2461,16 @@
       state.activeWorkout = {
         id: 'wk_' + Date.now(),
         name: w.name,
-        startedAt: Date.now(),
+        routineId: w.routineId || null,
+        accumulatedSec: 0,
+        timerRunning: false,
+        lastResumedAt: null,
         exercises: w.exercises.map(ex => ({
           exerciseId: ex.exerciseId,
           sets: ex.sets.map(s => ({
             weightKg: s.weightKg,
             reps: s.reps,
+            targetReps: s.reps,
             done: false,
             isPR: false
           }))
