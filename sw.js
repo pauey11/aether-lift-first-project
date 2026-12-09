@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aether-lift-v3';
+const CACHE_NAME = 'aether-lift-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
