@@ -27,6 +27,8 @@
       --emerald-dim: rgba(0, 245, 155, 0.15);
       --amber: #ffb703;
       --danger: #ff3b5c;
+      --danger-dim: rgba(255, 59, 92, 0.14);
+      --danger-border: rgba(255, 59, 92, 0.42);
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
@@ -134,6 +136,13 @@
       box-shadow: 0 0 14px rgba(0, 240, 255, 0.28);
     }
 
+    .timer-pill.warning {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(255, 183, 3, 0.16);
+      box-shadow: 0 0 16px rgba(255, 183, 3, 0.35);
+    }
+
     .unit-toggle {
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
@@ -211,7 +220,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       font-family: var(--font-sans);
       font-weight: 700;
       font-size: 13px;
@@ -245,15 +254,27 @@
     }
 
     .btn-danger {
-      background: rgba(255, 59, 92, 0.14);
+      background: var(--danger-dim);
       color: var(--danger);
-      border-color: rgba(255, 59, 92, 0.35);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger-solid {
+      background: linear-gradient(135deg, #ff3b5c 0%, #d91e42 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(255, 59, 92, 0.3);
     }
 
     .btn-sm {
       padding: 6px 10px;
       font-size: 12px;
       border-radius: 8px;
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 7px;
     }
 
     .btn-block {
@@ -327,6 +348,33 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 12px;
+    }
+
+    .session-clock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 8px 4px 10px;
+      border-radius: 999px;
+    }
+
+    .session-reset-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .session-reset-btn:active {
+      transform: scale(0.95);
     }
 
     .session-name-input {
@@ -537,6 +585,17 @@
       gap: 12px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 240, 255, 0.14);
       overflow-y: auto;
+      animation: modalPop 0.18s ease;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-sheet.danger-sheet {
+      border-color: var(--danger-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(255, 59, 92, 0.18);
     }
 
     .modal-header {
@@ -554,6 +613,10 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--cyan);
+    }
+
+    .modal-title.danger-title {
+      color: var(--danger);
     }
 
     .close-x {
@@ -583,12 +646,39 @@
       color: var(--cyan);
       letter-spacing: 0.05em;
       text-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      transition: color 0.15s ease;
+    }
+
+    .timer-big.warning {
+      color: var(--amber);
+      text-shadow: 0 0 20px rgba(255, 183, 3, 0.45);
     }
 
     .timer-presets {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
+    }
+
+    /* Custom Confirmation Box */
+    .confirm-body {
+      background: #07090e;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .confirm-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .confirm-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
     }
 
     /* Exercise Picker List */
@@ -767,10 +857,13 @@
         <div id="train-active" style="display: none;">
           <div class="card card-glow" style="margin-bottom: 14px;">
             <div class="active-top-bar">
-              <button class="btn btn-secondary btn-sm" onclick="cancelOrBackWorkout()">
+              <button class="btn btn-secondary btn-sm" onclick="promptCancelWorkout()">
                 ← Back
               </button>
-              <span class="mono" style="font-size: 12px; color: var(--cyan);" id="active-clock">00:00</span>
+              <div class="session-clock-group">
+                <span class="mono" style="font-size: 12px; font-weight: 700; color: var(--cyan);" id="active-clock">00:00</span>
+                <button class="session-reset-btn" title="Reset session timer" onclick="resetSessionTimer()">↺ RESET</button>
+              </div>
               <button class="btn btn-primary btn-sm" onclick="finishWorkout()">
                 FINISH
               </button>
@@ -882,6 +975,26 @@
         <span>HISTORY</span>
       </button>
     </nav>
+  </div>
+
+  <!-- MODAL: CUSTOM HUD CONFIRMATION -->
+  <div id="confirm-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('confirm-modal')">
+    <div class="modal-sheet danger-sheet">
+      <div class="modal-header">
+        <span id="confirm-modal-badge" class="modal-title danger-title">⚠ Abort Active Session</span>
+        <button class="close-x" onclick="closeModal('confirm-modal')">✕</button>
+      </div>
+      <div class="confirm-body">
+        <div id="confirm-modal-title" class="confirm-heading">Discard workout without saving?</div>
+        <div id="confirm-modal-desc" class="confirm-desc">
+          Any sets logged in this session will not be saved to your archive.
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px;">
+        <button id="confirm-cancel-btn" class="btn btn-secondary" onclick="closeModal('confirm-modal')">Keep Training</button>
+        <button id="confirm-accept-btn" class="btn btn-danger-solid">Discard Session</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: REST TIMER (High Contrast Opaque) -->
@@ -1219,19 +1332,47 @@
       refreshAllUI();
     }
 
-    // Web Audio Chimes
+    // Shared AudioContext for reliable mobile Web Audio cues
+    let sharedAudioCtx = null;
+    function getAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    // Web Audio Chimes & 5-Second Countdown Beeps
     function playChime(type = 'timer') {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+
+        if (type === 'countdown') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = 660;
+          gain.gain.setValueAtTime(0.11, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.15);
+          return;
+        }
+
         const notes = type === 'pr' ? [523.25, 659.25, 783.99, 1046.5] : [880, 1174.66];
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.11);
+          gain.gain.setValueAtTime(0.1, ctx.currentTime + idx * 0.11);
           gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.11 + 0.3);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1249,6 +1390,21 @@
       el._hideTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
+    // Custom HUD Confirmation Modal Helper
+    function openConfirmModal({ badge, title, desc, cancelLabel, acceptLabel, onAccept }) {
+      document.getElementById('confirm-modal-badge').textContent = badge || '⚠ Confirm Action';
+      document.getElementById('confirm-modal-title').textContent = title || 'Are you sure?';
+      document.getElementById('confirm-modal-desc').textContent = desc || '';
+      document.getElementById('confirm-cancel-btn').textContent = cancelLabel || 'Cancel';
+      const acceptBtn = document.getElementById('confirm-accept-btn');
+      acceptBtn.textContent = acceptLabel || 'Confirm';
+      acceptBtn.onclick = () => {
+        closeModal('confirm-modal');
+        if (typeof onAccept === 'function') onAccept();
+      };
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
     // Navigation Tabs
     function switchTab(tabName) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
@@ -1264,7 +1420,7 @@
     // Personal Record & Previous Benchmark Helpers
     function calc1RM(weightKg, reps) {
       if (!reps || reps <= 0) return 0;
-      if (weightKg <= 0) return reps; // Bodyweight rep score fallback
+      if (weightKg <= 0) return reps;
       return weightKg * (1 + reps / 30);
     }
 
@@ -1301,6 +1457,7 @@
     let sessionClockInterval = null;
 
     function startEmptyWorkout() {
+      getAudioCtx();
       state.activeWorkout = {
         id: 'wk_' + Date.now(),
         name: 'Tactical Session',
@@ -1312,6 +1469,7 @@
     }
 
     function startRoutineWorkout(routineId) {
+      getAudioCtx();
       const rt = state.routines.find(r => r.id === routineId);
       if (!rt) return;
       state.activeWorkout = {
@@ -1333,15 +1491,36 @@
       renderTrainTab();
     }
 
-    function cancelOrBackWorkout() {
+    function promptCancelWorkout() {
       if (!state.activeWorkout) return;
-      const hasDoneSets = state.activeWorkout.exercises.some(ex => ex.sets.some(s => s.done));
-      if (hasDoneSets) {
-        if (!confirm('Exit active workout without saving your completed sets?')) return;
-      }
-      state.activeWorkout = null;
+      const doneCount = state.activeWorkout.exercises.reduce(
+        (acc, ex) => acc + ex.sets.filter(s => s.done).length,
+        0
+      );
+
+      openConfirmModal({
+        badge: '⚠ Cancel Active Session',
+        title: 'Exit workout without saving?',
+        desc: doneCount > 0
+          ? `You have ${doneCount} completed set${doneCount === 1 ? '' : 's'} in this session. Discarding will erase this unsaved progress.`
+          : 'Your current session will be closed without saving any data to your history.',
+        cancelLabel: 'Keep Training',
+        acceptLabel: 'Discard Session',
+        onAccept: () => {
+          state.activeWorkout = null;
+          saveState();
+          renderTrainTab();
+          showToast('✕ SESSION DISCARDED');
+        }
+      });
+    }
+
+    function resetSessionTimer() {
+      if (!state.activeWorkout) return;
+      state.activeWorkout.startedAt = Date.now();
       saveState();
-      renderTrainTab();
+      document.getElementById('active-clock').textContent = '00:00';
+      showToast('↺ SESSION TIMER RESET');
     }
 
     function updateSessionTitle(val) {
@@ -1381,6 +1560,7 @@
     }
 
     function toggleActiveSetDone(exIdx, setIdx) {
+      getAudioCtx();
       const exBlock = state.activeWorkout.exercises[exIdx];
       const setObj = exBlock.sets[setIdx];
       setObj.done = !setObj.done;
@@ -1419,7 +1599,7 @@
         .filter(ex => ex.sets.length > 0);
 
       if (completedExercises.length === 0) {
-        showToast('Log at least 1 set or tap ← Back to exit');
+        showToast('Log at least 1 set or tap ← Back to cancel');
         return;
       }
 
@@ -1558,7 +1738,7 @@
       updateActiveMetrics();
     }
 
-    // Rest Timer Logic
+    // Rest Timer Logic (with 5-Second Countdown Sound)
     let timerDefaultSec = 90;
     let timerRemainingSec = 90;
     let timerRunning = false;
@@ -1573,20 +1753,30 @@
 
     function syncTimerDisplay() {
       const formatted = formatMMSS(timerRemainingSec);
+      const isWarning = timerRunning && timerRemainingSec > 0 && timerRemainingSec <= 5;
       document.getElementById('hud-timer-text').textContent = formatted;
       document.getElementById('modal-timer-readout').textContent = formatted;
-      document.getElementById('hud-timer-btn').classList.toggle('running', timerRunning);
+      document.getElementById('hud-timer-btn').classList.toggle('running', timerRunning && !isWarning);
+      document.getElementById('hud-timer-btn').classList.toggle('warning', isWarning);
+      document.getElementById('modal-timer-readout').classList.toggle('warning', isWarning);
       document.getElementById('timer-start-pause-btn').textContent = timerRunning ? 'PAUSE' : 'START';
       document.getElementById('autostart-toggle-btn').textContent = state.autoRest ? 'ON' : 'OFF';
     }
 
     function startRestTimer(seconds = timerDefaultSec) {
+      getAudioCtx();
       clearInterval(timerInterval);
       timerRemainingSec = seconds;
       timerRunning = true;
+      if (timerRemainingSec > 0 && timerRemainingSec <= 5) {
+        playChime('countdown');
+      }
       syncTimerDisplay();
       timerInterval = setInterval(() => {
         timerRemainingSec--;
+        if (timerRemainingSec > 0 && timerRemainingSec <= 5) {
+          playChime('countdown');
+        }
         if (timerRemainingSec <= 0) {
           timerRemainingSec = 0;
           timerRunning = false;
@@ -1599,6 +1789,7 @@
     }
 
     function toggleTimerRun() {
+      getAudioCtx();
       if (timerRunning) {
         timerRunning = false;
         clearInterval(timerInterval);
@@ -1635,7 +1826,7 @@
     }
 
     // Exercise Picker & Custom Creation
-    let pickerTargetMode = 'workout'; // 'workout' or 'routine'
+    let pickerTargetMode = 'workout';
     let selectedMuscleFilter = 'All';
 
     function openExerciseModal(mode) {
@@ -1811,11 +2002,21 @@
     }
 
     function deleteRoutine(id) {
-      if (!confirm('Delete this protocol?')) return;
-      state.routines = state.routines.filter(r => r.id !== id);
-      saveState();
-      renderRoutines();
-      renderTrainTab();
+      const rt = state.routines.find(r => r.id === id);
+      openConfirmModal({
+        badge: '⚠ Delete Protocol',
+        title: `Delete "${rt ? rt.name : 'Protocol'}"?`,
+        desc: 'This saved workout template will be permanently removed from your routines list.',
+        cancelLabel: 'Keep Protocol',
+        acceptLabel: 'Delete',
+        onAccept: () => {
+          state.routines = state.routines.filter(r => r.id !== id);
+          saveState();
+          renderRoutines();
+          renderTrainTab();
+          showToast('✕ PROTOCOL DELETED');
+        }
+      });
     }
 
     // Offline SVG Telemetry Analytics
@@ -1968,6 +2169,7 @@
     function repeatHistoryWorkout(idx) {
       const w = state.history[idx];
       if (!w) return;
+      getAudioCtx();
       state.activeWorkout = {
         id: 'wk_' + Date.now(),
         name: w.name,
