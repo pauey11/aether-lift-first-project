@@ -989,7 +989,10 @@
         <div class="card card-glow">
           <div class="section-label">
             <span>Weekly Performance Telemetry</span>
-            <span class="mono" style="color: var(--emerald);">LAST 7 DAYS</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="mono" style="color: var(--emerald); font-size:10px;">LAST 7 DAYS</span>
+              <button class="btn btn-danger btn-sm" style="padding: 3px 8px; font-size: 10px;" onclick="promptClearWeeklyTelemetry()">🗑 Delete</button>
+            </div>
           </div>
           <div id="weekly-telemetry-summary"></div>
         </div>
@@ -1039,6 +1042,7 @@
 
         <div class="section-label" style="margin-bottom: 0;">
           <span>Completed Session Archive</span>
+          <button class="btn btn-danger btn-sm" style="padding: 4px 10px; font-size: 11px;" onclick="promptClearHistory()">🗑 Delete All</button>
         </div>
         <div id="history-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
       </section>
@@ -1312,43 +1316,7 @@
       }
     ];
 
-    const SAMPLE_HISTORY = [
-      {
-        id: 'hist_sample_1',
-        name: '8kg Dumbbell & Bodyweight Full Body',
-        routineId: 'rt_8kg_db_fullbody',
-        date: new Date(Date.now() - 86400000 * 2).toISOString(),
-        durationSec: 2520,
-        plannedSets: 9,
-        plannedReps: 135,
-        exercises: [
-          {
-            exerciseId: 'ex_split_squat_1db',
-            sets: [
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 15, done: true }
-            ]
-          },
-          {
-            exerciseId: 'ex_db_shoulder_press',
-            sets: [
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 14, done: true }
-            ]
-          },
-          {
-            exerciseId: 'ex_concentration_curl',
-            sets: [
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 15, done: true },
-              { weightKg: 8, reps: 15, done: true }
-            ]
-          }
-        ]
-      }
-    ];
+    const SAMPLE_HISTORY = [];
 
     // App State
     let state = {
@@ -1368,7 +1336,7 @@
         try {
           const parsed = JSON.parse(raw);
           state.unit = parsed.unit || 'kg';
-          state.history = Array.isArray(parsed.history) ? parsed.history : SAMPLE_HISTORY;
+          state.history = Array.isArray(parsed.history) ? parsed.history.filter(h => h.id !== 'hist_sample_1') : [];
           state.activeWorkout = parsed.activeWorkout || null;
           state.autoRest = typeof parsed.autoRest === 'boolean' ? parsed.autoRest : true;
 
@@ -2446,12 +2414,79 @@
                 <div style="font-weight:700; font-size:14px; color:var(--cyan);">${w.name}</div>
                 <div class="mono" style="font-size:11px; color:var(--text-muted);">${dateStr} • ${mins} min ${completionTag}</div>
               </div>
-              <button class="btn btn-outline-cyan btn-sm" onclick="repeatHistoryWorkout(${idx})">Repeat</button>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-outline-cyan btn-sm" onclick="repeatHistoryWorkout(${idx})">Repeat</button>
+                <button class="btn btn-danger btn-sm" onclick="promptDeleteHistoryItem(${idx})">Delete</button>
+              </div>
             </div>
             ${exSummary}
           </div>
         `;
       }).join('');
+    }
+
+    function promptClearWeeklyTelemetry() {
+      const now = Date.now();
+      const sevenDaysMs = 7 * 86400000;
+      const weeklyCount = state.history.filter(w => now - new Date(w.date).getTime() <= sevenDaysMs).length;
+
+      if (weeklyCount === 0) {
+        showToast('Weekly telemetry is already empty');
+        return;
+      }
+
+      openConfirmModal({
+        badge: '⚠ Delete Weekly Telemetry',
+        title: `Delete ${weeklyCount} session${weeklyCount === 1 ? '' : 's'} from the last 7 days?`,
+        desc: 'This will remove all sessions from the past 7 days and reset your Weekly Performance Telemetry back to 0.',
+        cancelLabel: 'Keep Data',
+        acceptLabel: 'Delete Weekly Data',
+        onAccept: () => {
+          const cutoff = Date.now() - 7 * 86400000;
+          state.history = state.history.filter(w => new Date(w.date).getTime() < cutoff);
+          saveState();
+          refreshAllUI();
+          showToast('✓ WEEKLY TELEMETRY DELETED');
+        }
+      });
+    }
+
+    function promptClearHistory() {
+      if (state.history.length === 0) {
+        showToast('Archive is already empty');
+        return;
+      }
+      openConfirmModal({
+        badge: '⚠ Clear All History',
+        title: 'Erase all completed sessions?',
+        desc: 'This will permanently reset your session history, PR records, and weekly performance telemetry back to 0.',
+        cancelLabel: 'Cancel',
+        acceptLabel: 'Clear Everything',
+        onAccept: () => {
+          state.history = [];
+          saveState();
+          refreshAllUI();
+          showToast('✓ HISTORY & TELEMETRY CLEARED');
+        }
+      });
+    }
+
+    function promptDeleteHistoryItem(idx) {
+      const w = state.history[idx];
+      if (!w) return;
+      openConfirmModal({
+        badge: '⚠ Delete Session',
+        title: `Delete "${w.name}"?`,
+        desc: 'This session will be removed from your history and weekly performance telemetry.',
+        cancelLabel: 'Keep',
+        acceptLabel: 'Delete',
+        onAccept: () => {
+          state.history.splice(idx, 1);
+          saveState();
+          refreshAllUI();
+          showToast('✕ SESSION DELETED');
+        }
+      });
     }
 
     function repeatHistoryWorkout(idx) {
